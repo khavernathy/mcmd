@@ -50,37 +50,44 @@ void radialDist(System& system) {
     const double bin_size = system.stats.radial_bin_size;
     const double max_dist = system.stats.radial_max_dist;
 
+    struct Site {
+        int mol, atom;
+        bool is_centroid, is_counterpart;
+    };
+    std::vector<Site> sites;
+
     for (int y = 0; y < (int)system.stats.radial_bins.size(); y++) {
-        string centroid = system.stats.radial_centroid[y];
-        string counterpart = system.stats.radial_counterpart[y];
+        const string& centroid = system.stats.radial_centroid[y];
+        const string& counterpart = system.stats.radial_counterpart[y];
 
-        // loop through all the atom pairs. Doing intramolecular too b/c MD needs it sometimes.
-        for (int i = 0; i < system.molecules.size(); i++) {
-            for (int j = 0; j < system.molecules[i].atoms.size(); j++) {
-                for (int k = 0; k < system.molecules.size(); k++) {  // k=i+1 would skip intramolec
-                    for (int l = 0; l < system.molecules[k].atoms.size(); l++) {
-                        // and only if its a centroid/counterpart pair
-                        if (!(i == k && j == l)  // don't do self interaction (r=0)
-                            && ((system.molecules[i].atoms[j].name == centroid &&
-                                 system.molecules[k].atoms[l].name == counterpart) ||
-                                (system.molecules[i].atoms[j].name == counterpart &&
-                                 system.molecules[k].atoms[l].name == centroid))) {
-                            if (system.stats.radial_exclude_molecules && i == k)
-                                continue;  // exclude self-molecule interactions
-                            double* distances = getDistanceXYZ(system, i, j, k, l);
-                            double r = distances[3];
-                            if (r < max_dist) {
-                                // determine index of radial_bins
-                                int indexr = floor(r / bin_size);  // so 0.02/0.2 -> index 0; 0.25/0.2 -> index 1..
-                                system.stats.radial_bins[y][indexr]++;
-                            }  // end dist<max_dist
-                        }  // end if proper pair.
-                    }  // end atoms-in-k loop l
-                }  // end molecules loop k
-            }  // end atoms-in-i loop j
-        }  // end molecules loop i
-        //system.checkpoint("ending radialDist");
+        // Collect the atoms that take part in this g(r) once, instead of
+        // comparing two strings for every one of the N^2 atom pairs.
+        sites.clear();
+        for (int i = 0; i < (int)system.molecules.size(); i++) {
+            for (int j = 0; j < (int)system.molecules[i].atoms.size(); j++) {
+                const string& name = system.molecules[i].atoms[j].name;
+                const bool cen = (name == centroid), cp = (name == counterpart);
+                if (cen || cp) sites.push_back({i, j, cen, cp});
+            }
+        }
 
+        // all ordered pairs (a, b) of a centroid with a counterpart, either way
+        // round, including intramolecular pairs (MD sometimes needs them)
+        for (const Site& a : sites) {
+            for (const Site& b : sites) {
+                if (a.mol == b.mol && a.atom == b.atom) continue;  // no self interaction (r=0)
+                if (!((a.is_centroid && b.is_counterpart) || (a.is_counterpart && b.is_centroid))) continue;
+                if (system.stats.radial_exclude_molecules && a.mol == b.mol)
+                    continue;  // exclude self-molecule interactions
+                double* distances = getDistanceXYZ(system, a.mol, a.atom, b.mol, b.atom);
+                double r = distances[3];
+                if (r < max_dist) {
+                    // determine index of radial_bins
+                    int indexr = floor(r / bin_size);  // so 0.02/0.2 -> index 0; 0.25/0.2 -> index 1..
+                    system.stats.radial_bins[y][indexr]++;
+                }  // end dist<max_dist
+            }
+        }
     }  // end bins loop for different g(r)'s
     return;
 }

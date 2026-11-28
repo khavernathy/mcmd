@@ -32,10 +32,19 @@ double tt_self(System& system, int i, int j) {
 }
 
 // f_2n(bR) damping function in the paper.
+// Sum of br^i / i! for i = 0..n, built incrementally: one multiply per term
+// instead of a pow() call and a recursive factorial(). Agrees with the old
+// pow()/factorial() form to a few ulp.
 double tt_damp(int n, double br) {
     double sum = 0;
-    int i;
-    for (i = 0; i <= n; i++) sum += pow(br, i) / factorial(i);
+    double power = 1.0, fact = 1.0;  // br^i and i!
+    for (int i = 0; i <= n; i++) {
+        if (i > 0) {
+            power *= br;
+            fact *= i;
+        }
+        sum += power / fact;
+    }
 
     const double result = 1.0 - exp(-br) * sum;
 

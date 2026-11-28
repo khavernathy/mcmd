@@ -88,18 +88,21 @@ double coulombic_real(System& system) {
     double r;          //  int count =0;
     double gaussian_term;
 
+    double distances[4];
     for (int i = 0; i < system.molecules.size(); i++) {
         for (int j = 0; j < system.molecules[i].atoms.size(); j++) {
+            const Atom& atom_ij = system.molecules[i].atoms[j];
+            if (atom_ij.C == 0) continue;  // skip 0-energy
             for (int k = i; k < system.molecules.size(); k++) {
-                for (int l = 0; l < system.molecules[k].atoms.size(); l++) {
-                    if ((system.molecules[i].frozen && system.molecules[k].frozen)) continue;  // skip frozens
-                    if (system.molecules[i].atoms[j].C == 0 || system.molecules[k].atoms[l].C == 0)
-                        continue;  // skip 0-energy
+                if ((system.molecules[i].frozen && system.molecules[k].frozen)) continue;  // skip frozens
+                const std::vector<Atom>& atoms_k = system.molecules[k].atoms;
+                for (int l = (k == i ? j + 1 : 0); l < atoms_k.size(); l++) {  // same-molecule pairs once (j < l)
+                    if (atoms_k[l].C == 0) continue;  // skip 0-energy
 
                     pair_potential = 0;
 
                     // calculate distance between atoms
-                    double* distances = getDistanceXYZ(system, i, j, k, l);
+                    pair_distance(system, atom_ij.pos, atoms_k[l].pos, distances);
                     r = distances[3];
                     //r = system.pairs[i][j][k][l].r;
 
@@ -267,7 +270,7 @@ void coulombic_real_force_omp(System& system) {  // units of K/A
                                 for (q = 0; q < 3; q++) {
                                     img[p] += rb[q][p] * d[q];
                                 }
-                                img[p] = rint(img[p]);
+                                img[p] = (double)lrint(img[p]);  // == rint(), but one instruction
                             }
                             // get d_image
                             for (p = 0; p < 3; p++) {
@@ -399,9 +402,19 @@ void coulombic_real_force(System& system) {  // units of K/A
     }  // end for l[0], l
     // done defining k-space vectors
 
+    // Per-k quantities that do not depend on the atom pair, computed once
+    // instead of 3x per pair: |k|^2 and the Gaussian factor exp(-k^2/4a^2).
+    const int num_k = system.constants.ewald_num_k;
+    std::vector<double> ksq(num_k), kgauss(num_k), ksin(num_k);
+    for (int ki = 0; ki < num_k; ki++) {
+        ksq[ki] = kvecs[ki][0] * kvecs[ki][0] + kvecs[ki][1] * kvecs[ki][1] + kvecs[ki][2] * kvecs[ki][2];
+        kgauss[ki] = exp(-ksq[ki] / (4 * alpha * alpha));
+    }
+
     for (int i = 0; i < system.molecules.size(); i++) {
         for (int j = 0; j < system.molecules[i].atoms.size(); j++) {
-            for (int ka = 0; ka < system.molecules.size(); ka++) {
+            // Only pairs with i < ka contribute (below), so start at i+1.
+            for (int ka = i + 1; ka < system.molecules.size(); ka++) {
                 for (int la = 0; la < system.molecules[ka].atoms.size(); la++) {
                     if ((!(system.molecules[i].frozen && system.molecules[ka].frozen)) &&
                         !(system.molecules[i].atoms[j].C == 0 ||
@@ -421,10 +434,10 @@ void coulombic_real_force(System& system) {  // units of K/A
                             (i < ka)) {  // non-duplicated pairs only, not intramolecular and not beyond cutoff
                             // real space. units are K/A. alpha is 1/A, charge is sqrt(KA)
                             erfc_term = erfc(alpha * r);
+                            const double fmag = -((-2.0 * chargeprod * alpha * exp(-alpha * alpha * rsq)) / (sqrtPI * r) -
+                                                  (chargeprod * erfc_term / rsq));
                             for (int n = 0; n < 3; n++) {
-                                holder = -((-2.0 * chargeprod * alpha * exp(-alpha * alpha * rsq)) / (sqrtPI * r) -
-                                           (chargeprod * erfc_term / rsq)) *
-                                         u[n];
+                                holder = fmag * u[n];
                                 system.molecules[i].atoms[j].force[n] += holder;
                                 system.molecules[ka].atoms[la].force[n] -= holder;
 
@@ -434,17 +447,17 @@ void coulombic_real_force(System& system) {  // units of K/A
                         if (system.constants.kspace_option &&
                             i < ka) {  // k-space terms can be outside cutoff. Skip duplicates though.
                             // k-space. units are K/A,
+                            // sin(k.r) is the same for x, y and z: compute it once per k.
+                            for (int ki = 0; ki < num_k; ki++)
+                                ksin[ki] = sin(kvecs[ki][0] * distances[0] + kvecs[ki][1] * distances[1] +
+                                               kvecs[ki][2] * distances[2]);
                             for (int n = 0; n < 3; n++) {  //x,y,z
                                 // loop k vectors
-                                for (int ki = 0; ki < system.constants.ewald_num_k; ki++) {
-                                    k_sq = kvecs[ki][0] * kvecs[ki][0] + kvecs[ki][1] * kvecs[ki][1] +
-                                           kvecs[ki][2] * kvecs[ki][2];
+                                for (int ki = 0; ki < num_k; ki++) {
+                                    k_sq = ksq[ki];
 
-                                    holder = chargeprod * invV * fourPI * kvecs[ki][n] *
-                                             exp(-k_sq / (4 * alpha * alpha)) *
-                                             sin(kvecs[ki][0] * distances[0] + kvecs[ki][1] * distances[1] +
-                                                 kvecs[ki][2] * distances[2]) /
-                                             k_sq * 2;  // times 2 because it's a half-Ewald sphere
+                                    holder = chargeprod * invV * fourPI * kvecs[ki][n] * kgauss[ki] * ksin[ki] / k_sq *
+                                             2;  // times 2 because it's a half-Ewald sphere
                                     system.molecules[i].atoms[j].force[n] += holder;
                                     system.molecules[ka].atoms[la].force[n] -= holder;
 
@@ -460,10 +473,10 @@ void coulombic_real_force(System& system) {  // units of K/A
         }  // end j
     }  // end i
 
-    if (system.constants.kspace_option) {
-        for (int i = 0; i < system.constants.ewald_num_k; i++) free(kvecs[i]);
-        free(kvecs);
-    }
+    // kvecs is allocated unconditionally above, so always release it
+    // (previously it leaked every MD step when k-space was off).
+    for (int i = 0; i < system.constants.ewald_num_k; i++) free(kvecs[i]);
+    free(kvecs);
 #ifdef OMP
     double end = omp_get_wtime();
     //printf("esopenmp loop time = %f\n", end-start);
@@ -670,7 +683,7 @@ double coulombic_real_omp(System& system) {
                             for (q = 0; q < 3; q++) {
                                 img[p] += rb[q][p] * d[q];
                             }
-                            img[p] = rint(img[p]);
+                            img[p] = (double)lrint(img[p]);  // == rint(), but one instruction
                         }
                         // get d_image
                         for (p = 0; p < 3; p++) {

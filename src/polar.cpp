@@ -59,27 +59,16 @@ void print_matrix(System& system, int N, double** matrix) {
     */
 }
 
+// Zero the 3x3 diagonal blocks of the A matrix. Every off-diagonal block is
+// overwritten by thole_amatrix(_omp) right afterwards, so clearing the whole
+// (3N)^2 matrix each step was redundant work.
 void zero_out_amatrix(System& system, int N) {
-    int i, j;
-    // half matrix
-    if (!system.constants.full_A_matrix_option) {
-        int blocksize = 3, inc = 0;
-        for (i = 0; i < 3 * N; i++) {
-            for (j = 0; j < blocksize; j++) {
-                system.constants.A_matrix[i][j] = 0;
-            }
-            inc++;
-            if (inc % 3 == 0) blocksize += 3;
-        }
-        // full matrix
-    } else {
-        for (i = 0; i < 3 * N; i++) {
-            for (j = 0; j < 3 * N; j++) {
-                system.constants.A_matrix_full[i][j] = 0;
-            }
-        }
+    double** A = system.constants.full_A_matrix_option ? system.constants.A_matrix_full : system.constants.A_matrix;
+    for (int i = 0; i < N; i++) {
+        const int ii = 3 * i;
+        for (int p = 0; p < 3; p++)
+            for (int q = 0; q < 3; q++) A[ii + p][ii + q] = 0;
     }
-    return;
 }
 
 double get_dipole_rrms(System& system) {
@@ -366,7 +355,7 @@ void thole_amatrix_omp(System& system) {
                     for (q = 0; q < 3; q++) {
                         img[p] += rb[q][p] * d[q];
                     }
-                    img[p] = rint(img[p]);
+                    img[p] = (double)lrint(img[p]);  // == rint(), but one instruction
                 }
                 // get d_image
                 for (p = 0; p < 3; p++) {
@@ -805,7 +794,7 @@ void polarization_force_omp(System& system) {
                             for (q = 0; q < 3; q++) {
                                 img[p] += rb[q][p] * d[q];
                             }
-                            img[p] = rint(img[p]);
+                            img[p] = (double)lrint(img[p]);  // == rint(), but one instruction
                         }
                         // get d_image
                         for (p = 0; p < 3; p++) {

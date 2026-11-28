@@ -22,12 +22,40 @@ void init_dipoles(System& system) {
     return;
 }
 
+// out[p] -= sum_q A(index, j)[p][q] * dip_j[q] for every other atom j, where
+// A(index, j) is the 3x3 dipole-tensor block, read from whichever half of the
+// half-stored matrix holds it. Same operations in the same order as the
+// original element-wise loop, but with the matrix layout decided once per
+// block instead of per element and the atom lookups hoisted.
+static inline void subtract_induced_field(System& system, unsigned int index, double* out) {
+    const unsigned int N = system.constants.total_atoms;
+    const unsigned int ii = index * 3;
+    const bool full = system.constants.full_A_matrix_option;
+    double** A = full ? system.constants.A_matrix_full : system.constants.A_matrix;
+
+    for (unsigned int j = 0; j < N; j++) {
+        if (index == j) continue;
+        const unsigned int jj = j * 3;
+        const double* dip = system.molecules[system.atommap[j][0]].atoms[system.atommap[j][1]].dip;
+        if (!full && j > index) {  // block stored transposed in the lower half
+            for (int p = 0; p < 3; p++) {
+                const double* row = A[jj + p] + ii;
+                for (int q = 0; q < 3; q++) out[p] -= row[q] * dip[q];
+            }
+        } else {
+            for (int p = 0; p < 3; p++) {
+                const double* row = A[ii + p] + jj;
+                for (int q = 0; q < 3; q++) out[p] -= row[q] * dip[q];
+            }
+        }
+    }
+}
+
 void contract_dipoles(System& system, int* ranked_array) {
-    unsigned int i, j, ii, jj, p, index, n, ti, tj, tk, tl;
+    unsigned int i, p, index, n, ti, tj;
 
     for (i = 0; i < system.constants.total_atoms; i++) {
         index = ranked_array[i];  //do them in the order of the ranked index
-        ii = index * 3;
 
         ti = system.atommap[index][0];
         tj = system.atommap[index][1];
@@ -40,35 +68,7 @@ void contract_dipoles(System& system, int* ranked_array) {
             continue;
         }
 
-        for (j = 0; j < system.constants.total_atoms; j++) {
-            jj = j * 3;
-            if (index != j) {
-                tk = system.atommap[j][0];
-                tl = system.atommap[j][1];
-                for (p = 0; p < 3; p++) {
-                    for (int q = 0; q < 3; q++) {
-                        // account for the 1/2 matrix
-                        if (!system.constants.full_A_matrix_option) {
-                            if (j > index) {
-                                system.molecules[ti].atoms[tj].efield_induced[p] -=
-                                    system.constants.A_matrix[jj + p][ii + q] * system.molecules[tk].atoms[tl].dip[q];
-                            } else {
-                                system.molecules[ti].atoms[tj].efield_induced[p] -=
-                                    system.constants.A_matrix[ii + p][jj + q] * system.molecules[tk].atoms[tl].dip[q];
-                            }
-                            // full matrix computation
-                        } else {
-                            system.molecules[ti].atoms[tj].efield_induced[p] -=
-                                system.constants.A_matrix_full[ii + p][jj + q] * system.molecules[tk].atoms[tl].dip[q];
-                        }
-                    }  // end q
-                    // correct old matrix, written out dot prod
-                    //(system.constants.A_matrix[ii+p]+jj)[0] * system.molecules[tk].atoms[tl].dip[0] +
-                    //(system.constants.A_matrix[ii+p]+jj)[1] * system.molecules[tk].atoms[tl].dip[1] +
-                    //(system.constants.A_matrix[ii+p]+jj)[2] * system.molecules[tk].atoms[tl].dip[2];
-                }  // end p
-            }
-        } /* end j */
+        subtract_induced_field(system, index, system.molecules[ti].atoms[tj].efield_induced);
 
         /* dipole is the sum of the static and induced parts */
         for (p = 0; p < 3; p++) {
@@ -133,13 +133,12 @@ int are_we_done_yet(System& system, int iteration_counter) {
 }
 
 void palmo_contraction(System& system, int* ranked_array) {
-    unsigned int i, j, ii, jj, index, p, q, ti, tj, tk, tl;
-    int N = system.constants.total_atoms;
+    unsigned int i, index, p, ti, tj;
+    const unsigned int N = system.constants.total_atoms;
 
     /* calculate change in induced field due to this iteration */
     for (i = 0; i < N; i++) {
         index = ranked_array[i];
-        ii = index * 3;
 
         ti = system.atommap[index][0];
         tj = system.atommap[index][1];
@@ -147,42 +146,14 @@ void palmo_contraction(System& system, int* ranked_array) {
         for (p = 0; p < 3; p++)
             system.molecules[ti].atoms[tj].efield_induced_change[p] = -system.molecules[ti].atoms[tj].efield_induced[p];
 
-        for (j = 0; j < N; j++) {
-            jj = j * 3;
-            if (index != j) {
-                tk = system.atommap[j][0];
-                tl = system.atommap[j][1];
-                for (p = 0; p < 3; p++) {
-                    for (q = 0; q < 3; q++) {
-                        // account for the 1/2 matrix
-                        if (!system.constants.full_A_matrix_option) {
-                            if (j > index) {
-                                system.molecules[ti].atoms[tj].efield_induced_change[p] -=
-                                    system.constants.A_matrix[jj + p][ii + q] * system.molecules[tk].atoms[tl].dip[q];
-                            } else {
-                                system.molecules[ti].atoms[tj].efield_induced_change[p] -=
-                                    system.constants.A_matrix[ii + p][jj + q] * system.molecules[tk].atoms[tl].dip[q];
-                            }
-                            // full matrix
-                        } else {
-                            system.molecules[ti].atoms[tj].efield_induced_change[p] -=
-                                system.constants.A_matrix_full[ii + p][jj + q] * system.molecules[tk].atoms[tl].dip[q];
-                        }
-
-                        // old correct full A matrix
-                        //system.molecules[ti].atoms[tj].efield_induced_change[p] -=
-                        //dddotprod((system.constants.A_matrix[ii+p]+jj), system.molecules[tk].atoms[tl].dip);
-                    }  // end q
-                }  // end p
-            }
-        }
+        subtract_induced_field(system, index, system.molecules[ti].atoms[tj].efield_induced_change);
     }
     return;
 }
 
 
 void update_ranking(System& system, int* ranked_array) {
-    unsigned int i, j, k, l, sorted, tmp, trk, trl, trk1, trl1, rankedj, rankedj1;
+    unsigned int i, j, k, l;
     const double rmin = system.constants.polar_rmin * 1.5;
     double r;
 
@@ -216,26 +187,13 @@ void update_ranking(System& system, int* ranked_array) {
         }  // j
     }  // i end rank metric determination
 
-    /* rank the dipoles by bubble sort */
-    for (i = 0; i < N; i++) {
-        for (j = 0, sorted = 1; j < (N - 1); j++) {
-            rankedj = ranked_array[j];
-            trk = system.atommap[rankedj][0];
-            trl = system.atommap[rankedj][1];
-
-            rankedj1 = ranked_array[j + 1];
-            trk1 = system.atommap[rankedj1][0];
-            trl1 = system.atommap[rankedj1][1];
-
-            if (system.molecules[trk].atoms[trl].rank_metric < system.molecules[trk1].atoms[trl1].rank_metric) {
-                sorted = 0;
-                tmp = ranked_array[j];
-                ranked_array[j] = ranked_array[j + 1];
-                ranked_array[j + 1] = tmp;
-            }
-        }
-        if (sorted) break;
-    }
+    /* rank the dipoles: descending rank_metric, ties keep their current order.
+     * std::stable_sort gives exactly the permutation the former bubble sort
+     * produced, in O(N log N) instead of O(N^2). */
+    std::stable_sort(ranked_array, ranked_array + N, [&system](int a, int b) {
+        return system.molecules[system.atommap[a][0]].atoms[system.atommap[a][1]].rank_metric >
+               system.molecules[system.atommap[b][0]].atoms[system.atommap[b][1]].rank_metric;
+    });
     return;
 }
 
@@ -256,6 +214,8 @@ int thole_iterative(System& system) {
     //set all dipoles to alpha*E_static * polar_gamma
     init_dipoles(system);
 
+
+    bool ranked = false;
 
     /* iterative solver of the dipole field equations */
     keep_iterating = 1;
@@ -316,8 +276,13 @@ int thole_iterative(System& system) {
             palmo_contraction(system, ranked_array);
         }
 
-        //new gs_ranking if needed
-        if (system.constants.polar_gs_ranked && keep_iterating) update_ranking(system, ranked_array);
+        // new gs_ranking if needed. The ranking depends only on atom positions,
+        // which do not change while iterating, so ranking again would
+        // reproduce the same order: do it once per solve.
+        if (system.constants.polar_gs_ranked && keep_iterating && !ranked) {
+            update_ranking(system, ranked_array);
+            ranked = true;
+        }
 
         /* save the dipoles for the next pass */
         for (i = 0; i < N; i++) {

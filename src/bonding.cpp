@@ -3,6 +3,9 @@
  *
 */
 
+#include <stdint.h>
+#include <unordered_set>
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -315,6 +318,10 @@ string getUFFlabel(System& system, string name, int num_bonds, int mol, int i) {
 
 // return true if this should count as a bond.
 bool qualify_bond(System& system, double r, unsigned int mol, unsigned int i, unsigned int j) {
+    // Every branch below that returns true needs r <= 2.9 A (Cu-Cu) or
+    // r <= bondlength, so longer pairs can be rejected without the string work.
+    if (r > std::max(2.9, system.constants.bondlength)) return false;
+
     string a1 = convertElement(system, system.molecules[mol].atoms[i].name.c_str());
     string a2 = convertElement(system, system.molecules[mol].atoms[j].name.c_str());
 
@@ -1340,6 +1347,24 @@ double ES_intramolec_gradient(System& system) {
 
 
 // function to find all bonds (and angles) for all atoms.
+// Hashable tuple of up to five atom/molecule indices, used by findBonds to
+// replace linear scans of the uniqueBonds/Angles/Dihedrals lists.
+struct IndexKey {
+    unsigned int v[5];
+    IndexKey(unsigned int a, unsigned int b, unsigned int c, unsigned int d = 0, unsigned int e = 0) : v{a, b, c, d, e} {}
+    bool operator==(const IndexKey& o) const {
+        return v[0] == o.v[0] && v[1] == o.v[1] && v[2] == o.v[2] && v[3] == o.v[3] && v[4] == o.v[4];
+    }
+};
+struct IndexKeyHash {
+    size_t operator()(const IndexKey& k) const {
+        uint64_t h = 1469598103934665603ULL;  // FNV-1a over the five indices
+        for (int n = 0; n < 5; n++) h = (h ^ k.v[n]) * 1099511628211ULL;
+        return (size_t)h;
+    }
+};
+typedef std::unordered_set<IndexKey, IndexKeyHash> IndexSet;
+
 void findBonds(System& system) {
     printf("Finding bonds/angles/dihedrals... (this might take a while)\n");
     unsigned int i, j, l, m, p;  // i=mol, j,l,m,p are atoms (conventionally IJKL)
@@ -1350,6 +1375,13 @@ void findBonds(System& system) {
     unsigned int duplicateDihFlag = 0;    // dihedral dupes
     unsigned int molecule_limit = 1;
     if (system.constants.md_mode == MD_FLEXIBLE) molecule_limit = system.molecules.size();
+
+    // Index what is already recorded so duplicate checks are O(1).
+    IndexSet bondSet, angleSet, dihedralSet;
+    for (const auto& b : system.constants.uniqueBonds) bondSet.insert(IndexKey(b.mol, b.atom1, b.atom2));
+    for (const auto& a : system.constants.uniqueAngles) angleSet.insert(IndexKey(a.mol, a.atom1, a.atom2, a.atom3));
+    for (const auto& d : system.constants.uniqueDihedrals)
+        dihedralSet.insert(IndexKey(d.mol, d.atom1, d.atom2, d.atom3, d.atom4));
 
     unsigned int c = 1;
     for (i = 0; i < molecule_limit; i++) {
@@ -1370,15 +1402,8 @@ void findBonds(System& system) {
 
                     system.molecules[i].atoms[j].bonds.push_back(l);
 
-                    // check for duplicate bond.
-                    duplicateFlag = 0;
-                    for (unsigned int n = 0; n < system.constants.uniqueBonds.size(); n++) {
-                        if (system.constants.uniqueBonds[n].mol == i && system.constants.uniqueBonds[n].atom1 == l &&
-                            system.constants.uniqueBonds[n].atom2 == j) {
-                            duplicateFlag = 1;
-                            break;
-                        }
-                    }
+                    // check for duplicate bond (same bond seen from the other atom).
+                    duplicateFlag = bondSet.count(IndexKey(i, l, j));
                     if (!duplicateFlag) {
                         // this bond is unique
                         Constants::UniqueBond tmp;
@@ -1387,6 +1412,7 @@ void findBonds(System& system) {
                         tmp.atom2 = l;
                         tmp.value = r;
                         system.constants.uniqueBonds.push_back(tmp);
+                        bondSet.insert(IndexKey(i, j, l));
                     }
 
                     // now loop for angles
@@ -1397,17 +1423,8 @@ void findBonds(System& system) {
                         ra = distancesa[3];
 
                         if (qualify_bond(system, ra, i, l, m)) {
-                            // check for duplicate angles
-                            duplicateAngleFlag = 0;
-                            for (unsigned int n = 0; n < system.constants.uniqueAngles.size(); n++) {
-                                if (system.constants.uniqueAngles[n].mol == i &&
-                                    system.constants.uniqueAngles[n].atom1 == m &&
-                                    system.constants.uniqueAngles[n].atom2 == l &&
-                                    system.constants.uniqueAngles[n].atom3 == j) {
-                                    duplicateAngleFlag = 1;
-                                    break;
-                                }
-                            }
+                            // check for duplicate angles (same angle traversed backwards)
+                            duplicateAngleFlag = angleSet.count(IndexKey(i, m, l, j));
                             if (!duplicateAngleFlag) {
                                 // this angle is unique
                                 Constants::UniqueAngle tmp;
@@ -1417,6 +1434,7 @@ void findBonds(System& system) {
                                 tmp.atom3 = m;
                                 tmp.value = get_angle(system, i, j, l, m);
                                 system.constants.uniqueAngles.push_back(tmp);
+                                angleSet.insert(IndexKey(i, j, l, m));
                             }
 
                             // now loop for dihedrals
@@ -1431,23 +1449,8 @@ void findBonds(System& system) {
                                 if (l == p) continue;  // don't do ABCB
 
                                 if (qualify_bond(system, rh, i, m, p)) {
-                                    // check duplicate dihedral
-                                    duplicateDihFlag = 0;
-                                    for (unsigned int n = 0; n < system.constants.uniqueDihedrals.size(); n++) {
-                                        if ((system.constants.uniqueDihedrals[n].mol == i &&
-                                             system.constants.uniqueDihedrals[n].atom1 == p &&
-                                             system.constants.uniqueDihedrals[n].atom2 == m &&
-                                             system.constants.uniqueDihedrals[n].atom3 == l &&
-                                             system.constants.uniqueDihedrals[n].atom4 == j) ||
-                                            (system.constants.uniqueDihedrals[n].mol == i &&
-                                             system.constants.uniqueDihedrals[n].atom1 == p &&
-                                             system.constants.uniqueDihedrals[n].atom2 == m &&
-                                             system.constants.uniqueDihedrals[n].atom3 == l &&
-                                             system.constants.uniqueDihedrals[n].atom4 == j)) {
-                                            duplicateDihFlag = 1;
-                                            break;
-                                        }
-                                    }
+                                    // check duplicate dihedral (same dihedral traversed backwards)
+                                    duplicateDihFlag = dihedralSet.count(IndexKey(i, p, m, l, j));
                                     // this dihedral is unique
                                     if (!duplicateDihFlag) {
                                         Constants::UniqueDihedral tmp;
@@ -1458,6 +1461,7 @@ void findBonds(System& system) {
                                         tmp.atom4 = p;
                                         tmp.value = get_dihedral_angle(system, i, j, l, m, p);
                                         system.constants.uniqueDihedrals.push_back(tmp);
+                                        dihedralSet.insert(IndexKey(i, j, l, m, p));
                                     }
                                 }
                             }
@@ -1489,9 +1493,20 @@ void findBonds(System& system) {
 
     printf("Getting unique LJ/ES non-bond interactions...\n");
     // get unique qualified LJ/ES non-bond pairs (beyond 1,3)
-    unsigned int mol, qualified, y, z;
+    unsigned int mol, qualified;
     double rlj;
     const double r_c = (system.pbc.cutoff == 0) ? 12.0 : (system.pbc.cutoff);  // default 12A if non-periodic
+
+    // 1-2 (bonded) and 1-3 (angle end) pairs are excluded from non-bond lists.
+    IndexSet excludedPairs;
+    for (const auto& b : system.constants.uniqueBonds) {
+        excludedPairs.insert(IndexKey(b.mol, b.atom1, b.atom2));
+        excludedPairs.insert(IndexKey(b.mol, b.atom2, b.atom1));
+    }
+    for (const auto& a : system.constants.uniqueAngles) {
+        excludedPairs.insert(IndexKey(a.mol, a.atom1, a.atom3));
+        excludedPairs.insert(IndexKey(a.mol, a.atom3, a.atom1));
+    }
 
     c = 0;
     for (mol = 0; mol < molecule_limit; mol++) {
@@ -1504,24 +1519,7 @@ void findBonds(System& system) {
         for (i = 0; i < system.molecules[mol].atoms.size(); i++) {
             for (j = i + 1; j < system.molecules[mol].atoms.size(); j++) {
                 // need to check if beyond 2 bonds -- i.e. no 1-2 or 1-3 interactions.
-                qualified = 1;
-                for (y = 0; y < system.constants.uniqueBonds.size(); y++) {
-                    if (system.constants.uniqueBonds[y].mol == mol &&
-                        ((system.constants.uniqueBonds[y].atom1 == i && system.constants.uniqueBonds[y].atom2 == j) ||
-                         (system.constants.uniqueBonds[y].atom1 == j && system.constants.uniqueBonds[y].atom2 == i))) {
-                        qualified = 0;
-                        break;
-                    }  // end if bonded therefore unqualified
-                }  // end bonds loop
-                for (z = 0; z < system.constants.uniqueAngles.size(); z++) {
-                    if (system.constants.uniqueAngles[z].mol == mol &&
-                        ((system.constants.uniqueAngles[z].atom1 == i && system.constants.uniqueAngles[z].atom3 == j) ||
-                         (system.constants.uniqueAngles[z].atom3 == i &&
-                          system.constants.uniqueAngles[z].atom1 == j))) {
-                        qualified = 0;
-                        break;
-                    }  // end if 1--3 therefore unqualified
-                }
+                qualified = !excludedPairs.count(IndexKey(mol, i, j));
 
                 double* distanceslj = getDistanceXYZ(system, mol, i, mol, j);
                 rlj = distanceslj[3];

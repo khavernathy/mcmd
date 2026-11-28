@@ -3,135 +3,67 @@
 #include <stdlib.h>
 #include <vector>
 
-// by giving molecule/atom IDs
-double* getDistanceXYZ(System& system, int i, int j, int k, int l) {
-    if (system.constants.all_pbc) {
-        // calculate distance between atoms
-        double rimg;
-        double d[3], di[3], img[3], dimg[3];
-        int p, q;
-        double r, r2, ri, ri2;
+// Minimum-image displacement between two points, given their raw
+// displacement d = a - b. Writes {dx, dy, dz, r} into out.
+//
+// Arithmetic is done in the same order as the original loops so results are
+// bit-for-bit unchanged. lrint() rounds half-to-even like rint() but compiles
+// to a single cvtsd2si instruction even without SSE4.1, which made rint()
+// the most expensive line in the pair loops.
+static inline void minimum_image(const System& system, const double d[3], double out[4]) {
+    const double(*rb)[3] = system.pbc.reciprocal_basis;
+    const double(*b)[3] = system.pbc.basis;
+    double img[3], di[3];
 
-        // get dx dy dz
-        for (int n = 0; n < 3; n++) d[n] = system.molecules[i].atoms[j].pos[n] - system.molecules[k].atoms[l].pos[n];
+    // fractional image counts from the reciprocal basis
+    for (int p = 0; p < 3; p++)
+        img[p] = (double)lrint(rb[0][p] * d[0] + rb[1][p] * d[1] + rb[2][p] * d[2]);
 
-        // images from reciprocal basis.
-        for (p = 0; p < 3; p++) {
-            img[p] = 0;
-            for (q = 0; q < 3; q++) {
-                img[p] += system.pbc.reciprocal_basis[q][p] * d[q];
-            }
-            img[p] = rint(img[p]);
-        }
+    // displacement corrected by whole box vectors
+    for (int p = 0; p < 3; p++) di[p] = d[p] - (b[0][p] * img[0] + b[1][p] * img[1] + b[2][p] * img[2]);
 
-        // get d_image
-        for (p = 0; p < 3; p++) {
-            di[p] = 0;
-            for (q = 0; q < 3; q++) {
-                di[p] += system.pbc.basis[q][p] * img[q];
-            }
-        }
-
-        // correct displacement
-        for (p = 0; p < 3; p++) di[p] = d[p] - di[p];
-
-        // pythagorean terms
-        r2 = 0;
-        ri2 = 0;
-        for (p = 0; p < 3; p++) {
-            r2 += d[p] * d[p];
-            ri2 += di[p] * di[p];
-        }
-        r = sqrt(r2);
-        ri = sqrt(ri2);
-
-        if (ri != ri) {
-            //if (isnan(ri) != 0 ) {
-            rimg = r;
-            for (p = 0; p < 3; p++) dimg[p] = d[p];
-        } else {
-            rimg = ri;
-            for (p = 0; p < 3; p++) dimg[p] = di[p];
-        }
-
-        static double output[4];
-        for (p = 0; p < 3; p++) output[p] = dimg[p];
-        output[3] = rimg;
-        return output;
-    } else  // NO PBC calculation.
-    {
-        // no PBC r
-        double d[3];
-        for (int n = 0; n < 3; n++) d[n] = system.molecules[i].atoms[j].pos[n] - system.molecules[k].atoms[l].pos[n];
-        static double output[4];
-        for (int p = 0; p < 3; p++) output[p] = d[p];
-        output[3] = sqrt(dddotprod(d, d));
-        return output;
+    const double ri = sqrt(di[0] * di[0] + di[1] * di[1] + di[2] * di[2]);
+    if (ri != ri) {  // NaN guard (only reachable with non-finite coordinates)
+        for (int p = 0; p < 3; p++) out[p] = d[p];
+        out[3] = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    } else {
+        for (int p = 0; p < 3; p++) out[p] = di[p];
+        out[3] = ri;
     }
 }
 
-// by giving two r vectors.
-double* getR(System& system, double* com1, double* com2, int pbcflag) {
-    if (pbcflag) {
-        double rimg;
-        double d[3], di[3], img[3], dimg[3];
-        int p, q;
-        double r, r2, ri, ri2;
-
-        // get dx dy dz
-        for (int n = 0; n < 3; n++) d[n] = com1[n] - com2[n];
-
-        // images from reciprocal basis.
-        for (p = 0; p < 3; p++) {
-            img[p] = 0;
-            for (q = 0; q < 3; q++) {
-                img[p] += system.pbc.reciprocal_basis[q][p] * d[q];
-            }
-            img[p] = rint(img[p]);
-        }
-
-        // get d_image
-        for (p = 0; p < 3; p++) {
-            di[p] = 0;
-            for (q = 0; q < 3; q++) {
-                di[p] += system.pbc.basis[q][p] * img[q];
-            }
-        }
-
-        // correct displacement
-        for (p = 0; p < 3; p++) di[p] = d[p] - di[p];
-
-        // pythagorean terms
-        r2 = 0;
-        ri2 = 0;
-        for (p = 0; p < 3; p++) {
-            r2 += d[p] * d[p];
-            ri2 += di[p] * di[p];
-        }
-        r = sqrt(r2);
-        ri = sqrt(ri2);
-
-        if (ri != ri) {
-            rimg = r;
-            for (p = 0; p < 3; p++) dimg[p] = d[p];
-        } else {
-            rimg = ri;
-            for (p = 0; p < 3; p++) dimg[p] = di[p];
-        }
-
-
-        static double output[4];
-        for (p = 0; p < 3; p++) output[p] = dimg[p];
-        output[3] = rimg;
-        return output;
-
+// Displacement a - c and distance between two positions, minimum image when
+// the system is periodic. Writes {dx, dy, dz, r} into out.
+static inline void pair_distance(const System& system, const double* a, const double* c, double out[4]) {
+    const double d[3] = {a[0] - c[0], a[1] - c[1], a[2] - c[2]};
+    if (system.constants.all_pbc) {
+        minimum_image(system, d, out);
     } else {
-        // no pbc
-        double d[3];
-        for (int n = 0; n < 3; n++) d[n] = com1[n] - com2[n];
-        static double output[4];
-        for (int p = 0; p < 3; p++) output[p] = d[p];
-        output[3] = sqrt(dddotprod(d, d));
-        return output;
+        for (int p = 0; p < 3; p++) out[p] = d[p];
+        out[3] = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
     }
+}
+
+// Displacement and distance between atom j of molecule i and atom l of
+// molecule k (minimum image if PBC is on). Returns {dx, dy, dz, r}.
+// NOTE: the result lives in a static buffer that the next call overwrites.
+inline double* getDistanceXYZ(System& system, int i, int j, int k, int l) {
+    static double output[4];
+    pair_distance(system, system.molecules[i].atoms[j].pos, system.molecules[k].atoms[l].pos, output);
+    return output;
+}
+
+// Same as getDistanceXYZ but for two arbitrary points; pbcflag selects
+// minimum-image. Uses its own static buffer.
+double* getR(System& system, double* com1, double* com2, int pbcflag) {
+    static double output[4];
+    const double d[3] = {com1[0] - com2[0], com1[1] - com2[1], com1[2] - com2[2]};
+
+    if (pbcflag) {
+        minimum_image(system, d, output);
+    } else {
+        for (int p = 0; p < 3; p++) output[p] = d[p];
+        output[3] = sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+    }
+    return output;
 }

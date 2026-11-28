@@ -95,12 +95,16 @@ double lj(System& system) {
     const double auto_reject_r = system.constants.auto_reject_r;
     const int auto_reject_option = system.constants.auto_reject_option;
 
+    double distances[4];
     for (i = 0; i < system.molecules.size(); i++) {
         for (j = 0; j < system.molecules[i].atoms.size(); j++) {
+            const Atom& atom_ij = system.molecules[i].atoms[j];
             for (k = i + 1; k < system.molecules.size(); k++) {
-                for (l = 0; l < system.molecules[k].atoms.size(); l++) {
+                const std::vector<Atom>& atoms_k = system.molecules[k].atoms;
+                for (l = 0; l < atoms_k.size(); l++) {
+                    const Atom& atom_kl = atoms_k[l];
                     // calculate distance between atoms
-                    double* distances = getDistanceXYZ(system, i, j, k, l);
+                    pair_distance(system, atom_ij.pos, atom_kl.pos, distances);
                     r = distances[3];
 
                     if (auto_reject_option && r <= auto_reject_r) {  // auto-reject feature for bad contacts
@@ -110,9 +114,8 @@ double lj(System& system) {
                     }
 
                     // do mixing rules
-                    double eps = system.molecules[i].atoms[j].eps, sig = system.molecules[i].atoms[j].sig;
-                    eps = lj_lb_eps(eps, system.molecules[k].atoms[l].eps);
-                    sig = lj_lb_sig(sig, system.molecules[k].atoms[l].sig);
+                    double eps = lj_lb_eps(atom_ij.eps, atom_kl.eps);
+                    double sig = lj_lb_sig(atom_ij.sig, atom_kl.sig);
 
                     if (sig == 0 || eps == 0) continue;  // skip 0 energy interactions
 
@@ -145,9 +148,9 @@ double lj(System& system) {
             system.constants.ensemble == ENSEMBLE_UVT) {  // lrc only changes if volume or N changes.
             for (i = 0; i < system.molecules.size(); i++) {
                 for (j = 0; j < system.molecules[i].atoms.size(); j++) {
-                    for (k = 0; k < system.molecules.size(); k++) {
+                    for (k = i; k < system.molecules.size(); k++) {  // pairs need i <= k
+                        if ((system.molecules[i].frozen && system.molecules[k].frozen)) continue;  // skip frozens
                         for (l = 0; l < system.molecules[k].atoms.size(); l++) {
-                            if ((system.molecules[i].frozen && system.molecules[k].frozen)) continue;  // skip frozens
                             if (i < k || (i == k && j < l)) {
                                 // do mixing rules
                                 double eps = system.molecules[i].atoms[j].eps, sig = system.molecules[i].atoms[j].sig;
@@ -297,7 +300,7 @@ void lj_force_omp(System& system) {  // units of K/A
                             for (q = 0; q < 3; q++) {
                                 img[p] += system.pbc.reciprocal_basis[q][p] * d[q];
                             }
-                            img[p] = rint(img[p]);
+                            img[p] = (double)lrint(img[p]);  // == rint(), but one instruction
                         }
                         // get d_image
                         for (p = 0; p < 3; p++) {
