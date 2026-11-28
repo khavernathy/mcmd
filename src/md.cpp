@@ -11,7 +11,7 @@
 /* THIS IS THE MAIN INTEGRATOR FUNCTION. calculateForces() is called within */
 void integrate(System& system) {
     system.checkpoint("started integrate()");
-    int i, j, n;
+    int i, j;
     // DEBUG
     int_fast8_t debug = 0;
     if (debug == 1) {

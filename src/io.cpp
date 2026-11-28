@@ -883,19 +883,16 @@ void writeLAMMPSfiles(System& system) {
     double zlo = -system.pbc.z_length / 2.;
     double zhi = system.pbc.z_length / 2.;
 
-    double a = system.pbc.a;
     double b = system.pbc.b;
     double c = system.pbc.c;
     double alpha = system.pbc.alpha * M_PI / 180.;
     double beta = system.pbc.beta * M_PI / 180.;
     double gamma = system.pbc.gamma * M_PI / 180.;
 
-    double lx = a;
     double xy = b * cos(gamma);
     double xz = c * cos(beta);
     double ly = sqrt(b * b - xy * xy);
     double yz = (b * c * cos(alpha) - xy * xz) / ly;
-    double lz = sqrt(c * c - xz * xz - yz * yz);
 
     if (fabs(xy) < 1e-6) xy = 0;
     if (fabs(xz) < 1e-6) xz = 0;
@@ -2015,7 +2012,6 @@ void write_dipole(System& system, int step) {
 void write_molec_dipole(System& system, int step) {
     int p, i, j;
     FILE* fp;
-    double DEBYE2SKA = system.constants.DEBYE2SKA;
     double E2REDUCED = system.constants.E2REDUCED;
     double eA2D = system.constants.eA2D;
     double dipole[3];

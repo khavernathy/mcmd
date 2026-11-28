@@ -50,7 +50,7 @@ void computeInitialValues(System& system) {
     }
 
     // ENERGY
-    double placeholder = getTotalPotential(system);  // getTotPot sends values to stat vars
+    getTotalPotential(system);  // getTotPot sends values to stat vars
     system.stats.rd.average = system.stats.rd.value;
     system.stats.lj_lrc.average = system.stats.lj_lrc.value;
     system.stats.lj_self_lrc.average = system.stats.lj_lrc.value;
@@ -667,7 +667,6 @@ void calculateObservablesMD(
             double norm1[3] = {0, 0, 0};
             double norm2[3] = {0, 0, 0};
             double D_vacf_sum = 0;
-            const double dt = system.constants.md_dt;
 
             for (int sorbid = 0; sorbid < system.proto.size(); sorbid++) {
                 int localN = getNlocal(system, sorbid);

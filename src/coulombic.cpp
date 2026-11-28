@@ -97,7 +97,7 @@ double coulombic_real(System& system) {
                 if ((system.molecules[i].frozen && system.molecules[k].frozen)) continue;  // skip frozens
                 const std::vector<Atom>& atoms_k = system.molecules[k].atoms;
                 for (int l = (k == i ? j + 1 : 0); l < atoms_k.size(); l++) {  // same-molecule pairs once (j < l)
-                    if (atoms_k[l].C == 0) continue;  // skip 0-energy
+                    if (atoms_k[l].C == 0) continue;                           // skip 0-energy
 
                     pair_potential = 0;
 
@@ -434,8 +434,9 @@ void coulombic_real_force(System& system) {  // units of K/A
                             (i < ka)) {  // non-duplicated pairs only, not intramolecular and not beyond cutoff
                             // real space. units are K/A. alpha is 1/A, charge is sqrt(KA)
                             erfc_term = erfc(alpha * r);
-                            const double fmag = -((-2.0 * chargeprod * alpha * exp(-alpha * alpha * rsq)) / (sqrtPI * r) -
-                                                  (chargeprod * erfc_term / rsq));
+                            const double fmag =
+                                -((-2.0 * chargeprod * alpha * exp(-alpha * alpha * rsq)) / (sqrtPI * r) -
+                                  (chargeprod * erfc_term / rsq));
                             for (int n = 0; n < 3; n++) {
                                 holder = fmag * u[n];
                                 system.molecules[i].atoms[j].force[n] += holder;

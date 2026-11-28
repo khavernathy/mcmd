@@ -1351,7 +1351,8 @@ double ES_intramolec_gradient(System& system) {
 // replace linear scans of the uniqueBonds/Angles/Dihedrals lists.
 struct IndexKey {
     unsigned int v[5];
-    IndexKey(unsigned int a, unsigned int b, unsigned int c, unsigned int d = 0, unsigned int e = 0) : v{a, b, c, d, e} {}
+    IndexKey(unsigned int a, unsigned int b, unsigned int c, unsigned int d = 0, unsigned int e = 0)
+        : v{a, b, c, d, e} {}
     bool operator==(const IndexKey& o) const {
         return v[0] == o.v[0] && v[1] == o.v[1] && v[2] == o.v[2] && v[3] == o.v[3] && v[4] == o.v[4];
     }

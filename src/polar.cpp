@@ -137,14 +137,12 @@ void thole_amatrix(System& system) {
     int w, x, y, z;
     double damp1 = 0, damp2 = 0;  //, wdamp1=0, wdamp2=0; // v, s; //, distancesp[3], rp;
     double r, r2, ir3, ir5, ir = 0;
-    const double rcut = system.pbc.cutoff;
     //const double rcut2=rcut*rcut;
     //const double rcut3=rcut2*rcut;
     const double l = system.constants.polar_damp;
     const double l2 = l * l;
     const double l3 = l2 * l;
     double explr;  //exp(-l*r)
-    const double explrcut = exp(-l * rcut);
     const double MAXVALUE = 1.0e40;
     N = (int)system.constants.total_atoms;
     double rmin = 1.0e40;
@@ -284,7 +282,6 @@ void thole_amatrix_omp(System& system) {
         const double l2 = l * l;
         const double l3 = l2 * l;
         double explr;  //exp(-l*r)
-        const double explrcut = exp(-l * rcut);
         const double MAXVALUE = 1.0e40;
         N = (int)system.constants.total_atoms;
         double rmin = 1.0e40;

@@ -27,7 +27,6 @@ double gaussian(double sigma) {  // sigma is SD of the gaussian curve
 
 
 void calculateForces(System& system) {
-    double dt = system.constants.md_dt;
     int_fast8_t model = system.constants.potential_form;
 
     system.checkpoint("Calculating forces.");

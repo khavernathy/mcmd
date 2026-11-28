@@ -75,33 +75,14 @@
 
 using namespace std;
 
-int main(int argc, char** argv) {
-    /*
-    // MPI is on hold for now.
-    // set the default MPI params
-    int rank=0, size=1;
+// Run a shell command for its side effects (printing system info, cleaning
+// up old output files). Failures are not fatal, so the status is ignored.
+static void run_shell(const std::string& command) {
+    if (std::system(command.c_str()) != 0) {}
+}
 
-    // MPI setup
-    #ifdef MPI
-     MPI_Init(&argc, &argv);
-     MPI_Comm_rank(MPI_COMM_WORLD, &rank);
-     MPI_Comm_size(MPI_COMM_WORLD, &size);
-     char processor_name[MPI_MAX_PROCESSOR_NAME];
-     int name_len;
-     MPI_Get_processor_name(processor_name, &name_len);
-     // Print off a hello world message
-     printf("Hello world from processor %s, rank %d"
-            " out of %d processors\n",
-            processor_name, rank, size);
-    #endif
-     // suffix for filenames for each core running (if MPI)
-     string rankstring = to_string(rank);
-    // suffix is, e.g. -00004 for 5th core; -01000 for 1001st core
-    std::string corenum = std::string(5 - rankstring.length(), '0') + rankstring;
-    char suffix[7] = "-";
-    std::strcat(suffix,corenum.c_str());
-    //printf("suffix: %s\n", suffix);
-     */
+int main(int argc, char** argv) {
+    // (MPI support was sketched here but never implemented; see git history.)
 
     //output current date/time
     time_t rawtime;
@@ -115,21 +96,21 @@ int main(int argc, char** argv) {
 
     // print system info.
     string hostcom = "hostname";
-    int zzz = std::system(hostcom.c_str());
+    run_shell(hostcom);
     string linuxcheck = "/proc/cpuinfo";
 #ifndef WINDOWS
     //linux
     if (std::ifstream(linuxcheck.c_str())) {
         string cpucom = "cat /proc/cpuinfo  | tail -25 | grep -i 'model name'";
-        zzz = std::system(cpucom.c_str());
-        zzz = std::system("echo $(mem=$(grep MemTotal /proc/meminfo | awk '{print $2}'); echo $mem | awk {'print "
-                          "$1/1024/1024'})' GB memory available on this node (Linux).'");
+        run_shell(cpucom);
+        run_shell("echo $(mem=$(grep MemTotal /proc/meminfo | awk '{print $2}'); echo $mem | awk {'print "
+                  "$1/1024/1024'})' GB memory available on this node (Linux).'");
         // mac
     } else {
         string cpumac = "sysctl -n machdep.cpu.brand_string";
-        zzz = std::system(cpumac.c_str());
-        zzz = std::system("echo $(mem=$(sysctl hw.memsize | awk {'print $2'}); echo $mem | awk {'print "
-                          "$1/1024/1024/1024.0'})' GB memory available on this node (Mac).'");
+        run_shell(cpumac);
+        run_shell("echo $(mem=$(sysctl hw.memsize | awk {'print $2'}); echo $mem | awk {'print "
+                  "$1/1024/1024/1024.0'})' GB memory available on this node (Mac).'");
     }
 #else
     printf("??? GB memory available on this node (Windows).\n");
@@ -161,7 +142,7 @@ int main(int argc, char** argv) {
         }
         string command =
             "mkdir " + folder_name + "; cp * " + folder_name + "; cp restart.pdb " + system.constants.atom_file.c_str();
-        int whatever = std::system(command.c_str());
+        run_shell(command);
         printf("RESTARTING previous job from input atoms contained in %s/restart.pdb\n", folder_name.c_str());
     }
     if (system.constants.mode == "md")
@@ -181,7 +162,7 @@ int main(int argc, char** argv) {
         system.pbc.cutoff = system.constants.manual_cutoff_val;  // override the cutoff if user-defined.
     if (system.stats.radial_dist) {
         string command = "rm " + system.stats.radial_file + "*";
-        int whatever = std::system(command.c_str());  //remove( system.stats.radial_file.c_str() );
+        run_shell(command);  //remove( system.stats.radial_file.c_str() );
         setupRadialDist(system);
     }
     if (system.constants.scale_charges) scaleCharges(system);
@@ -199,7 +180,7 @@ int main(int argc, char** argv) {
         setupCrystalBuild(system);
         // write an XYZ of the built system by default
         string delit = "rm crystalbuild.xyz";
-        int whatever = std::system(delit.c_str());
+        run_shell(delit);
         writeXYZ(system, "crystalbuild.xyz", 0, 0, 0, 0);
     }
 
@@ -221,7 +202,7 @@ int main(int argc, char** argv) {
     if (system.constants.bias_uptake != 0 && system.constants.ensemble == ENSEMBLE_UVT) setupNBias(system);
     if (system.constants.fragmaker) {
         string del = "rm fragment-*.xyz";
-        int whatev = std::system(del.c_str());
+        run_shell(del);
         fragmentMaker(system);
     }
 
@@ -478,8 +459,6 @@ int main(int argc, char** argv) {
         double dt = system.constants.md_dt;  // * 1e-15; //0.1e-15; // 1e-15 is one femptosecond.
         double tf =
             system.constants.md_ft;  // * 1e-15; //100e-15; // 100,000e-15 would be 1e-9 seconds, or 1 nanosecond.
-        double thing = floor(tf / dt);
-        long int total_steps = (long int)thing;
         int count_md_steps = 0;
         int i, j, n;
         printf("\n| ========================================= |\n");

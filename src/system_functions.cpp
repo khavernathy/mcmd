@@ -854,7 +854,6 @@ void moleculePrintout(System& system) {
                 // PROPANE C3H8 -- TraPPE model. http://trappe.oit.umn.edu/
                 else if (sorbmodel == "c3h8" || sorbmodel == "propane") {
                     double cmass = 12.011;
-                    double hmass = 1.008;
                     addAtomToProto(system, i, "C", "PRO", "M", 0.0, 0.5863, 0.0, cmass, 0.0, 0.0, 46.0, 3.95);
                     addAtomToProto(system, i, "C", "PRO", "M", -1.2681, -0.2626, 0.0000, cmass, 0.0, 0.0, 98.0, 3.75);
                     addAtomToProto(system, i, "C", "PRO", "M", 1.2681, -0.2626, -0.0000, cmass, 0.0, 0.0, 98.0, 3.75);

@@ -16,8 +16,7 @@ static inline void minimum_image(const System& system, const double d[3], double
     double img[3], di[3];
 
     // fractional image counts from the reciprocal basis
-    for (int p = 0; p < 3; p++)
-        img[p] = (double)lrint(rb[0][p] * d[0] + rb[1][p] * d[1] + rb[2][p] * d[2]);
+    for (int p = 0; p < 3; p++) img[p] = (double)lrint(rb[0][p] * d[0] + rb[1][p] * d[1] + rb[2][p] * d[2]);
 
     // displacement corrected by whole box vectors
     for (int p = 0; p < 3; p++) di[p] = d[p] - (b[0][p] * img[0] + b[1][p] * img[1] + b[2][p] * img[2]);

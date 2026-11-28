@@ -148,7 +148,7 @@ double lj(System& system) {
             system.constants.ensemble == ENSEMBLE_UVT) {  // lrc only changes if volume or N changes.
             for (i = 0; i < system.molecules.size(); i++) {
                 for (j = 0; j < system.molecules[i].atoms.size(); j++) {
-                    for (k = i; k < system.molecules.size(); k++) {  // pairs need i <= k
+                    for (k = i; k < system.molecules.size(); k++) {                                // pairs need i <= k
                         if ((system.molecules[i].frozen && system.molecules[k].frozen)) continue;  // skip frozens
                         for (l = 0; l < system.molecules[k].atoms.size(); l++) {
                             if (i < k || (i == k && j < l)) {
