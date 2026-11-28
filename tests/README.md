@@ -63,8 +63,6 @@ atom counts, LAMMPS file sections, and so on.
   after "Freeing data structures...", so other crashes still FAIL.
 - **Uninitialized PE in MD uVT with no molecules.** `molecular_dynamics/uvt`
   starts with zero movable molecules and reports potentials like 1e10 K.
-- **`examples/monte_carlo/npt` does not run:** its `rotate_prob` keyword is not
-  recognized. `monte_carlo/npt_no_rotate_prob` tests NPT without it.
 
 ## Adding a case or refreshing reference values
 

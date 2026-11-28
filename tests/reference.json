@@ -167,7 +167,7 @@
     "thermo0.POL": 0.0,
     "thermo0.RD": -22417.683037
   },
-  "monte_carlo/npt_no_rotate_prob": {
+  "monte_carlo/npt": {
     "thermo0.ES": 0.0,
     "thermo0.N": 100.0,
     "thermo0.PE": 1183.266841,
