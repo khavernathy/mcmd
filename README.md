@@ -14,12 +14,9 @@ Using a terminal,<br />
 1. Download: <br />
 `git clone https://github.com/khavernathy/mcmd` or <a href="https://github.com/khavernathy/mcmd/archive/master.zip">download .zip file</a><br />
 
-2. Compile: <br />
-`cd mcmd` <br />
-`cd src` <br />
-`bash compile.sh   [ options ]` <br />
-`cd ..` <br />
-`export PATH=$PATH:/path/to/mcmd/`<br />
+2. Compile (this also puts `mcmd` on your PATH via a link in `~/.local/bin`): <br />
+`bash mcmd/src/compile.sh   [ options ]` <br />
+Open a new terminal (or `source` the shell rc file it names) the first time. Use `--no-path` to skip the PATH step, `--unpath` to undo it, and `--help` for all options.<br />
 
 3. Run: <br />
 `mcmd mcmd.inp`<br /><br />  
@@ -27,11 +24,13 @@ Using a terminal,<br />
 # Update
 `cd mcmd` <br />
 `git pull` <br />
-`cd src` <br />
-`bash compile.sh   [ options ]` <br />
+`bash src/compile.sh   [ options ]` <br />
 
 # Advanced compilation
-Take a look at mcmd/src/compile.sh for different options in compilation (OS-specific, CUDA implementation, OpenMP, optimization on different HPC systems, etc.)
+Run `bash src/compile.sh --help` for the build types (`cpu`, `omp`, `gpu`, `icpu`, `cmake`) and variants (`native`, `O3`, `debug`, `asan`, `windows`, HPC cluster profiles).
+
+# Tests
+`bash src/compile.sh --test` builds and then runs the quick regression suite (~10 s), or run it directly with `python3 tests/run_tests.py` (`--tier full` for everything). See [tests/README.md](tests/README.md).
 
 <hr />
 
