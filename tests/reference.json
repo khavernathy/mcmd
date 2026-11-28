@@ -1,0 +1,268 @@
+{
+  "crystal_fragment_builder": {
+    "count.fragment-*.xyz": 25.0,
+    "natoms.crystalbuild.xyz": 8576.0
+  },
+  "generate_LAMMPS_input": {
+    "thermo0.ES": -258.225352,
+    "thermo0.N": 18.0,
+    "thermo0.PE": -6573.942649,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -6315.717297
+  },
+  "half_A_matrix": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 0.0,
+    "thermo0.PE": 0.0,
+    "thermo0.POL": -0.0,
+    "thermo0.RD": 0.0
+  },
+  "manual_parameters": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 0.0,
+    "thermo0.PE": 0.0,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": 0.0
+  },
+  "molecular_dynamics/Ar_box": {
+    "thermo0.ES": 0.0,
+    "thermo0.LinKE": 12957.404626,
+    "thermo0.N": 108.0,
+    "thermo0.PE": -73037.107646,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -73037.107646,
+    "thermo0.temp": 79.753846
+  },
+  "molecular_dynamics/MOF+drug": {
+    "thermo0.ES": -218931.619288,
+    "thermo0.LinKE": 130524.0,
+    "thermo0.N": 1.0,
+    "thermo0.PE": 712033.849327,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": 147549.97544,
+    "thermo0.TotalE": 842557.849327,
+    "thermo0.temp": 297.660205
+  },
+  "molecular_dynamics/external_force": {
+    "thermo0.ES": -874.940886,
+    "thermo0.LinKE": 447.0,
+    "thermo0.N": 1.0,
+    "thermo0.PE": -4298.971765,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -3424.030879,
+    "thermo0.temp": 223.5
+  },
+  "molecular_dynamics/flexible_MOF": {
+    "thermo0.ES": -20709007.42124,
+    "thermo0.LinKE": 32892.5,
+    "thermo0.N": 9.0,
+    "thermo0.PE": -19595961.772343,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": 200818.432146,
+    "thermo0.TotalE": -19563069.272343,
+    "thermo0.temp": 293.683036
+  },
+  "molecular_dynamics/flexible_MOF_input_FF": {
+    "thermo0.ES": -20709007.42124,
+    "thermo0.LinKE": 32892.5,
+    "thermo0.N": 9.0,
+    "thermo0.PE": -20508181.457808,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": 200818.432146,
+    "thermo0.TotalE": -20475288.957808,
+    "thermo0.temp": 293.683036
+  },
+  "molecular_dynamics/manual_init_vel": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 46.0,
+    "thermo0.PE": -17498.582651,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -17498.582651
+  },
+  "molecular_dynamics/multisorb": {
+    "thermo0.ES": -8307.910151,
+    "thermo0.LinKE": 32892.5,
+    "thermo0.N": 9.0,
+    "thermo0.PE": -41116.968968,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -32809.058818,
+    "thermo0.temp": 293.683036
+  },
+  "molecular_dynamics/nve": {
+    "thermo0.ES": 0.0,
+    "thermo0.LinKE": 0.0,
+    "thermo0.N": 46.0,
+    "thermo0.PE": -17498.582651,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -17498.582651,
+    "thermo0.temp": 0.0
+  },
+  "molecular_dynamics/nvt": {
+    "thermo0.ES": 0.0,
+    "thermo0.LinKE": 20355.0,
+    "thermo0.N": 46.0,
+    "thermo0.PE": -17498.582651,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -17498.582651,
+    "thermo0.temp": 292.877698
+  },
+  "molecular_dynamics/omp": {
+    "thermo0.ES": -8307.910151,
+    "thermo0.LinKE": 32892.5,
+    "thermo0.N": 9.0,
+    "thermo0.PE": -41116.968968,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -32809.058818,
+    "thermo0.temp": 293.683036
+  },
+  "molecular_dynamics/polarized/h2_nve": {
+    "thermo0.ES": -5.615558,
+    "thermo0.LinKE": 10250.0,
+    "thermo0.N": 41.0,
+    "thermo0.PE": -86.816697,
+    "thermo0.POL": -0.300461,
+    "thermo0.RD": -80.900677,
+    "thermo0.temp": 100.0
+  },
+  "molecular_dynamics/polarized/h2o_nve_flexible": {
+    "thermo0.ES": -30100.04098,
+    "thermo0.N": 87.0,
+    "thermo0.PE": 34366.595669,
+    "thermo0.POL": -1495.41651,
+    "thermo0.RD": -4310.436212,
+    "thermo0.TotalE": 34366.595669
+  },
+  "molecular_dynamics/polarized/h2o_nvt": {
+    "thermo0.ES": -30100.04098,
+    "thermo0.LinKE": 77778.0,
+    "thermo0.N": 87.0,
+    "thermo0.PE": -35905.893702,
+    "thermo0.POL": -1495.41651,
+    "thermo0.RD": -4310.436212,
+    "thermo0.temp": 297.43021
+  },
+  "molecular_dynamics/tang_toennies": {
+    "thermo0.ES": 0.0,
+    "thermo0.LinKE": 4470.0,
+    "thermo0.N": 10.0,
+    "thermo0.PE": -24.786156,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -24.786156,
+    "thermo0.temp": 288.387097
+  },
+  "molecular_dynamics/uvt": {
+    "thermo0.N": 0.0
+  },
+  "monte_carlo/multisorb": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 0.0,
+    "thermo0.PE": 0.0,
+    "thermo0.POL": -0.0,
+    "thermo0.RD": 0.0
+  },
+  "monte_carlo/nopbc": {
+    "thermo0.ES": 282299.232459,
+    "thermo0.N": 0.0,
+    "thermo0.PE": 259881.549422,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -22417.683037
+  },
+  "monte_carlo/npt_no_rotate_prob": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 100.0,
+    "thermo0.PE": 1183.266841,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": 1183.266841,
+    "thermo0.density": 0.196933
+  },
+  "monte_carlo/nve": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 100.0,
+    "thermo0.PE": 1183.266841,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": 1183.266841,
+    "thermo0.density": 0.196933
+  },
+  "monte_carlo/nvt": {
+    "thermo0.ES": -13367.735255,
+    "thermo0.N": 417.0,
+    "thermo0.PE": -218120.592378,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -204752.857123,
+    "thermo0.density": 13.441369
+  },
+  "monte_carlo/omp": {
+    "thermo0.ES": -13367.735256,
+    "thermo0.N": 417.0,
+    "thermo0.PE": -218120.592378,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -204752.857123
+  },
+  "monte_carlo/tang_toennies": {
+    "thermo0.ES": 6891.633205,
+    "thermo0.N": 216.0,
+    "thermo0.PE": 5424.287276,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -1467.345928,
+    "thermo0.density": 43.235787
+  },
+  "monte_carlo/uvt": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 0.0,
+    "thermo0.PE": 0.0,
+    "thermo0.POL": -0.0,
+    "thermo0.RD": 0.0
+  },
+  "optimization/BigMOF": {
+    "opt.E_final": 26944.975881,
+    "opt.E_initial": 27495.288559
+  },
+  "optimization/RuBpy": {
+    "opt.E_final": 169.678594,
+    "opt.E_initial": 590.886909,
+    "opt.n_steps": 50.0
+  },
+  "optimization/heme-protein": {
+    "opt.E_final": 43260.738296,
+    "opt.E_initial": 44658.120064
+  },
+  "optimization/tetracycline": {
+    "opt.E_final": 193.93798,
+    "opt.E_initial": 686.105748,
+    "opt.n_steps": 50.0
+  },
+  "scale_charges": {
+    "thermo0.ES": -12056.768051,
+    "thermo0.N": 417.0,
+    "thermo0.PE": -216809.625173,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -204752.857123
+  },
+  "simulated_annealing": {
+    "thermo0.ES": -1032.473472,
+    "thermo0.N": 1.0,
+    "thermo0.PE": -3388.625257,
+    "thermo0.POL": 0.0,
+    "thermo0.RD": -2356.151784
+  },
+  "single_point/RuBpy": {
+    "sp.ES_Eh": -0.914595,
+    "sp.LJ_Eh": 0.270772,
+    "sp.dipole": 0.08408,
+    "sp.nuc_Eh": 5725.368193,
+    "sp.total_Eh": -1429.10399
+  },
+  "single_point/h2o": {
+    "sp.ES_Eh": -0.303734,
+    "sp.dipole": 2.27325,
+    "sp.nuc_Eh": 9.195057,
+    "sp.total_Eh": -79.15406
+  },
+  "write_xyz_traj": {
+    "thermo0.ES": 0.0,
+    "thermo0.N": 0.0,
+    "thermo0.PE": 0.0,
+    "thermo0.POL": -0.0,
+    "thermo0.RD": 0.0
+  }
+}
