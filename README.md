@@ -3,6 +3,8 @@ This is a Monte Carlo and Molecular Dynamics Simulation software used primarily 
 
 ![MCMD simulation screenshot](https://github.com/khavernathy/mcmd/blob/master/gui/images/mof%2Bco2.png)
 
+**Current version: 2.0.0** — see [CHANGELOG.md](CHANGELOG.md) for what changed.
+
 # Quick start:
 <!--
 On HPC clusters, you may need to load a compiler module first:  <br />

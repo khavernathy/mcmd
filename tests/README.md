@@ -4,8 +4,8 @@ A small, dependency-free (Python 3.6+ standard library) suite that runs the
 programs in `examples/` with shortened step counts and checks the results.
 
 ```bash
-python3 tests/run_tests.py                 # quick tier: 26 cases, ~10 s
-python3 tests/run_tests.py --tier full     # + large systems, OpenMP, CUDA (~3-4 min)
+python3 tests/run_tests.py                 # quick tier: 25 cases, ~10 s
+python3 tests/run_tests.py --tier full     # + large systems, OpenMP, CUDA (~15 s)
 python3 tests/run_tests.py -k uvt -v       # select by name, show every check
 python3 tests/run_tests.py -j 4            # parallel
 bash src/compile.sh omp native --test      # build, then test that build
@@ -63,6 +63,22 @@ atom counts, LAMMPS file sections, and so on.
   after "Freeing data structures...", so other crashes still FAIL.
 - **Uninitialized PE in MD uVT with no molecules.** `molecular_dynamics/uvt`
   starts with zero movable molecules and reports potentials like 1e10 K.
+
+## Comparing two builds with a fixed seed
+
+`tests/compare_builds.py` runs two executables on the same cases with the
+random seed pinned (Linux only: it preloads a small `time()` shim), and
+compares every output file line by line:
+
+```bash
+python3 tests/compare_builds.py --base /path/to/old/mcmd --new ./mcmd --tier full -j 4
+```
+
+Use it when refactoring. A change that keeps the arithmetic identical gives
+`IDENTICAL` everywhere when both binaries are built with `-O2` (no
+fast-math). With `-Ofast` the compiler may reorder sums differently, so
+expect `CLOSE` or `DIVERGED` (trajectories drift apart after a few steps);
+then rely on `run_tests.py`.
 
 ## Adding a case or refreshing reference values
 

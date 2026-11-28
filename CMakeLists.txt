@@ -1,12 +1,10 @@
-project(mcmd)
 cmake_minimum_required(VERSION 3.5)
+project(mcmd VERSION 2.0.0 LANGUAGES CXX)
 
 option(MPI "Use MPI to parallelize the calculations (requires MPI)" OFF)
 option(CUDA "Use CUDA to offload force calculations to a GPU (requires CUDA)" OFF)
 option(OMP "Use OpenMP to parallelize the calculations (requires OpenMP)" OFF)
 option(WINDOWS "Install MCMD on Windows" OFF)
-
-add_definitions( -D`echo VERSION=\\`git rev-list HEAD|wc -l\\``)
 
 configure_file (
 "${PROJECT_SOURCE_DIR}/src/cmake_config.h.in"
