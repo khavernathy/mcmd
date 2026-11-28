@@ -59,7 +59,11 @@ else()
 endif()
 
 enable_testing()
-add_test(NAME optimize_RuBpy
-        CONFIGURATIONS Release
-        WORKING_DIRECTORY ../examples/optimization/RuBpy
-        COMMAND mcmd mcmd.inp)
+find_package(Python3 COMPONENTS Interpreter)
+if(Python3_FOUND)
+    add_test(NAME mcmd_regression_quick
+             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tests/run_tests.py
+                     --mcmd $<TARGET_FILE:${PROJECT_NAME}> --workdir ${PROJECT_BINARY_DIR}/test_work)
+else()
+    message("-- Python3 not found: regression tests disabled")
+endif()
