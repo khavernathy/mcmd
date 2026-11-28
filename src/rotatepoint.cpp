@@ -7,22 +7,21 @@
 #include <string>
 #include <stdlib.h>
 
-double * rotatePoint(System &system, double x, double y, double z, int plane, double angle) {
-
+double* rotatePoint(System& system, double x, double y, double z, int plane, double angle) {
     double finalx, finaly, finalz;
     // the function takes an ANGLE 0->360, trig functions take rads
-    angle = angle*M_PI/180.0;
+    angle = angle * M_PI / 180.0;
     if (plane == 0) {
         finalx = x;
-        finaly = y*cos(angle) -z*sin(angle);
-        finalz = y*sin(angle) + z*cos(angle);
+        finaly = y * cos(angle) - z * sin(angle);
+        finalz = y * sin(angle) + z * cos(angle);
     } else if (plane == 1) {
-        finalx = x*cos(angle) + z*sin(angle);
+        finalx = x * cos(angle) + z * sin(angle);
         finaly = y;
-        finalz = -x*sin(angle) + z*cos(angle);
+        finalz = -x * sin(angle) + z * cos(angle);
     } else if (plane == 2) {
-        finalx = x*cos(angle) - y*sin(angle);
-        finaly = x*sin(angle) + y*cos(angle);
+        finalx = x * cos(angle) - y * sin(angle);
+        finaly = x * sin(angle) + y * cos(angle);
         finalz = z;
     }
 
@@ -33,20 +32,19 @@ double * rotatePoint(System &system, double x, double y, double z, int plane, do
     return output;
 }
 
-double * rotatePointRadians(System &system, double x, double y, double z, int plane, double angle) {
-
+double* rotatePointRadians(System& system, double x, double y, double z, int plane, double angle) {
     double finalx, finaly, finalz;
     if (plane == 0) {
         finalx = x;
-        finaly = y*cos(angle) -z*sin(angle);
-        finalz = y*sin(angle) + z*cos(angle);
+        finaly = y * cos(angle) - z * sin(angle);
+        finalz = y * sin(angle) + z * cos(angle);
     } else if (plane == 1) {
-        finalx = x*cos(angle) + z*sin(angle);
+        finalx = x * cos(angle) + z * sin(angle);
         finaly = y;
-        finalz = -x*sin(angle) + z*cos(angle);
+        finalz = -x * sin(angle) + z * cos(angle);
     } else if (plane == 2) {
-        finalx = x*cos(angle) - y*sin(angle);
-        finaly = x*sin(angle) + y*cos(angle);
+        finalx = x * cos(angle) - y * sin(angle);
+        finaly = x * sin(angle) + y * cos(angle);
         finalz = z;
     }
 
@@ -56,4 +54,3 @@ double * rotatePointRadians(System &system, double x, double y, double z, int pl
     output[2] = finalz;
     return output;
 }
-

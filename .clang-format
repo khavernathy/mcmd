@@ -1,0 +1,33 @@
+# MCMD source style. Apply with:
+#   clang-format -i src/*.cpp src/*.h src/*.cu
+---
+BasedOnStyle: LLVM
+Language: Cpp
+Standard: c++11
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ColumnLimit: 120
+AccessModifierOffset: -4
+BreakBeforeBraces: Attach
+PointerAlignment: Left
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortLoopsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortBlocksOnASingleLine: Empty
+AlwaysBreakTemplateDeclarations: Yes
+IndentCaseLabels: true
+IndentPPDirectives: None
+SpaceAfterCStyleCast: false
+SpacesBeforeTrailingComments: 2
+# main.cpp includes the other .cpp files in a required order: never sort.
+SortIncludes: Never
+IncludeBlocks: Preserve
+ReflowComments: false
+MaxEmptyLinesToKeep: 2
+KeepEmptyLinesAtTheStartOfBlocks: false
+AlignTrailingComments: true
+AlignConsecutiveMacros: Consecutive
+BinPackArguments: true
+BinPackParameters: true
+...
