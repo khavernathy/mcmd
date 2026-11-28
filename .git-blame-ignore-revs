@@ -1,0 +1,4 @@
+# Formatting-only commits; hide them from git blame with:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+# clang-format of all sources
+972cc35ede01ed66a7cec638db8ef6a2588cfd53
